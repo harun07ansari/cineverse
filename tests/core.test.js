@@ -109,3 +109,17 @@ test("catalog forwards only supported filters and authenticates on the server", 
     assert.ok(!url.href.includes("local-test-value"));
   }
 });
+import { mixCinema } from "../src/lib/india.js";
+test("Indian cinema rotates languages and handles sparse feeds", () => {
+  const film = (id) => ({ media_type: "movie", id });
+  assert.deepEqual(
+    mixCinema({
+      hi: [film(1), film(2)],
+      bn: [film(3)],
+      ta: [],
+      te: [film(4), film(1)],
+    }).map((m) => m.id),
+    [1, 3, 4, 2],
+  );
+  assert.deepEqual(mixCinema({}), []);
+});

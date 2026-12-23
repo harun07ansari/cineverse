@@ -139,11 +139,11 @@ export function Grid({ items }) {
     <p className="panel">No titles here yet. Try another selection.</p>
   );
 }
-export function Rail({ title, items, children, icon }) {
+export function Rail({ title, items, children, icon, compact = false }) {
   const ref = useRef();
   if (!items?.length) return null;
   return (
-    <section>
+    <section className={compact ? "compact-rail" : undefined}>
       <div className="line mb-5">
         <div className="flex items-center gap-3 flex-wrap">
           <h2>

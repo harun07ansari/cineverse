@@ -90,6 +90,27 @@ try {
       poster_path: null,
       backdrop_path: "/art.jpg",
     };
+    const lang = u.searchParams.get("with_original_language");
+    if (
+      path === "discover/movie" &&
+      lang &&
+      u.searchParams.get("with_origin_country") === "IN"
+    ) {
+      return r.fulfill({
+        json: {
+          results: [
+            {
+              ...film,
+              id: lang.charCodeAt(0) * 256 + lang.charCodeAt(1),
+              title: lang + " movie",
+              original_language: lang,
+              poster_path: "/poster.jpg",
+            },
+          ],
+          total_pages: 1,
+        },
+      });
+    }
     const json =
       path === "status"
         ? { live: true }
@@ -113,6 +134,15 @@ try {
     return r.fulfill({ json });
   });
   await open("/", "Trending now");
+  await p.getByRole("button", { name: "Bengali", exact: true }).click();
+  await p.locator(".cinema article").first().waitFor();
+  assert.equal(
+    await p.locator(".cinema article h3").first().innerText(),
+    "bn movie",
+  );
+  await p.locator(".cinema").getByText("View all ↗").click();
+  await p.waitForURL(/origin=IN&lang=bn/);
+  await p.getByRole("button", { name: "Indian movies", exact: true }).waitFor();
   await open("/movie/693134", "Test provider");
   await open("/ott", "Next");
   await p.getByText("Next", { exact: true }).click();

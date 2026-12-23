@@ -5,6 +5,7 @@ const allowed = {
   query: /^[^\x00-\x1f]{1,120}$/u,
   sort_by:
     /^(popularity|vote_average|primary_release_date|first_air_date|vote_count)\.(asc|desc)$/,
+  with_origin_country: /^IN$/,
   with_original_language: /^[a-z]{2}$/,
   watch_region: /^[A-Z]{2}$/,
   region: /^[A-Z]{2}$/,

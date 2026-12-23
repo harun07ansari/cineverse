@@ -14,7 +14,18 @@ import {
 import { Rail, Save, Modal, Rating, Notice, Result } from "../components/ui";
 import { api, useData, image, detail, catalog } from "../lib/api";
 import { shelf } from "../lib/editorial";
-import { kind, date, name, url, genres, ids, rank } from "../lib/engine";
+import { indianLanguages, mixCinema } from "../lib/india";
+import {
+  languages,
+  unique,
+  kind,
+  date,
+  name,
+  url,
+  genres,
+  ids,
+  rank,
+} from "../lib/engine";
 import { useAccount } from "../lib/account";
 export function Trailer({ m }) {
   const [open, set] = useState(false);
@@ -82,7 +93,9 @@ function Hero({ slides }) {
         animate={{ opacity: 1, y: 0 }}
       >
         <div className="eyebrow">
-          <Flame size={16} fill="currentColor" /> Spotlight
+          <Flame size={16} fill="currentColor" /> Spotlight{" "}
+          {languages[m.original_language] &&
+            " · " + languages[m.original_language]}
         </div>
         <h1>{name(m)}</h1>
         <div className="meta">
@@ -151,7 +164,104 @@ function Personal({ items }) {
     />
   );
 }
+async function indianMovies() {
+  const feeds = await Promise.allSettled(
+    indianLanguages.map(async (lang) => {
+      const data = await api("discover/movie", {
+        with_origin_country: "IN",
+        with_original_language: lang,
+        sort_by: "popularity.desc",
+        "vote_count.gte": 3,
+        "primary_release_date.lte": new Date().toISOString().slice(0, 10),
+      });
+      return [
+        lang,
+        data.results.filter(
+          (m) => m.poster_path && m.original_language === lang,
+        ),
+      ];
+    }),
+  );
+  if (feeds.every((f) => f.status === "rejected")) throw feeds[0].reason;
+  return Object.fromEntries(
+    feeds.filter((f) => f.status === "fulfilled").map((f) => f.value),
+  );
+}
+
+function IndianShows() {
+  const q = useData(["india", "tv"], () =>
+    catalog(true, "tv", { origin: "IN" }),
+  );
+  return (
+    <Result q={q}>
+      {(d) => (
+        <Rail title="Indian TV shows" items={d.results}>
+          <Link className="accent text-sm" to="/tv?origin=IN">
+            View all ↗
+          </Link>
+        </Rail>
+      )}
+    </Result>
+  );
+}
+
+function Cinema({ groups }) {
+  const [lang, setLang] = useState("");
+  const items = lang ? groups[lang] : mixCinema(groups).slice(0, 24);
+  return (
+    <div className="cinema">
+      <div className="line">
+        <h2>
+          <Clapperboard />
+          Indian cinema
+        </h2>
+        <Link
+          className="accent text-sm"
+          to={"/movies?origin=IN" + (lang ? "&lang=" + lang : "")}
+        >
+          View all ↗
+        </Link>
+      </div>
+      <div className="chips">
+        {["", ...indianLanguages].map((k) =>
+          !k || groups[k]?.length ? (
+            <button
+              key={k}
+              aria-pressed={k === lang}
+              onClick={() => setLang(k)}
+            >
+              {languages[k] || "All"}
+            </button>
+          ) : (
+            <Link
+              className="accent text-sm"
+              key={k}
+              to={"/movies?origin=IN&lang=" + k}
+            >
+              {languages[k]} ↗
+            </Link>
+          ),
+        )}
+      </div>
+      {items?.length ? (
+        <Rail
+          key={lang}
+          compact
+          title={languages[lang] || "Indian cinema"}
+          items={items}
+        />
+      ) : (
+        <p className="note">Open View all to browse Indian releases.</p>
+      )}
+    </div>
+  );
+}
+
 export default function Home() {
+  const local = useData(["india", "movies"], (live) =>
+    live ? indianMovies() : {},
+  );
+
   const [period, set] = useState("day");
   const q = useData(["home", period], async (live) => ({
     live,
@@ -162,11 +272,32 @@ export default function Home() {
   return (
     <Result q={q}>
       {({ live, movies }) => {
-        const slides = movies.filter((m) => m.backdrop_path).slice(0, 4);
+        const globalSlides = movies.filter((m) => m.backdrop_path);
+        const regional = mixCinema(local.data || {}).filter(
+          (m) => m.backdrop_path && m.overview,
+        );
+        const slides = unique([
+          ...regional.slice(0, 3),
+          ...globalSlides,
+          ...regional.slice(3),
+        ]).slice(0, 4);
         return (
           <>
-            {slides.length > 0 && <Hero slides={slides} />}
+            {live && local.isPending ? (
+              <div
+                className="hero animate-pulse"
+                role="status"
+                aria-label="Loading spotlight"
+              />
+            ) : (
+              slides.length > 0 && <Hero key={slides[0].id} slides={slides} />
+            )}
             <div className="home">
+              {live && (
+                <Result q={local}>
+                  {(groups) => <Cinema groups={groups} />}
+                </Result>
+              )}
               <Rail
                 title={live ? "Trending now" : "Editor’s picks"}
                 icon={<TrendingUp />}
@@ -206,6 +337,7 @@ export default function Home() {
                   live ? [] : shelf.filter((m) => m.original_language !== "en")
                 }
               />
+              {live && <IndianShows />}
               {live ? (
                 <Row path="trending/tv/week" title="Trending TV shows" />
               ) : (

@@ -128,6 +128,7 @@ export async function catalog(live, t = "movie", f = {}, page = 1) {
     page,
     [y]: year,
     with_genres: genre || moods[mood]?.join("|"),
+    with_origin_country: f.origin === "IN" ? "IN" : undefined,
     with_original_language: lang,
     "with_runtime.lte": max,
     "vote_average.gte": min,

@@ -900,3 +900,33 @@ footer p {
     float: none;
   }
 }
+.cinema {
+  margin-top: 14px;
+}
+.cinema .chips {
+  margin: 15px 0 12px;
+  gap: 8px;
+}
+.cinema .chips button {
+  border-radius: 24px;
+}
+.compact-rail {
+  position: relative;
+  margin: 0 0 36px;
+}
+.compact-rail > .line {
+  position: absolute;
+  right: 0;
+  top: -51px;
+}
+.compact-rail h2 {
+  display: none;
+}
+.cinema .rail {
+  margin-top: 0;
+}
+@media (max-width: 920px) {
+  .compact-rail > .line {
+    display: none;
+  }
+}

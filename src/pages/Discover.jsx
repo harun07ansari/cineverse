@@ -120,13 +120,35 @@ export default function Discover({ mode }) {
         }
       </h1>
       <Notice />
+      {live && !f.q && (
+        <div className="chips" aria-label="Country of origin">
+          <button
+            aria-pressed={f.origin !== "IN"}
+            onClick={() => change("origin", "")}
+          >
+            Worldwide
+          </button>
+          <button
+            aria-pressed={f.origin === "IN"}
+            onClick={() => change("origin", "IN")}
+          >
+            {t === "movie" ? "Indian movies" : "Indian TV shows"}
+          </button>
+        </div>
+      )}
       {!["movies", "tv"].includes(mode) && (
         <div className="switch my-5">
           {["movie", "tv"].map((k, i) => (
             <button
               aria-pressed={k === t}
               key={k}
-              onClick={() => set({ type: k, ...(region ? { region } : {}) })}
+              onClick={() =>
+                set({
+                  type: k,
+                  ...(f.origin === "IN" ? { origin: "IN" } : {}),
+                  ...(region ? { region } : {}),
+                })
+              }
             >
               {i ? "TV shows" : "Movies"}
             </button>
@@ -143,6 +165,7 @@ export default function Discover({ mode }) {
               clean({
                 type: t,
                 q: v,
+                origin: v ? undefined : f.origin,
                 genre: f.genre,
                 year: f.year,
                 lang: f.lang,
