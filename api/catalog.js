@@ -1,6 +1,8 @@
+import { filterPage } from "../server/formats.js";
 const route =
   /^(?:(?:discover|search|watch\/providers)\/(?:movie|tv)|trending\/(?:movie|tv)\/(?:day|week)|(?:movie|tv)\/(?:[1-9]\d{0,8}|popular|top_rated)|movie\/upcoming|collection\/[1-9]\d{0,8}|search\/(?:collection|keyword))$/;
 const allowed = {
+  format: /^(broadcast|series)$/,
   with_networks: /^\d{1,7}(\|\d{1,7}){0,23}$/,
   page: /^(?:[1-9]\d?|[1-4]\d\d|500)$/,
   query: /^[^\x00-\x1f]{1,120}$/u,
@@ -53,6 +55,13 @@ export default async function handler(req, res) {
       params.getAll(k).length !== 1
     )
       return send(400, { error: "Invalid filter" });
+  const format = params.get("format");
+  if (
+    format &&
+    !["discover/tv", "search/tv", "trending/tv/week"].includes(path)
+  )
+    return send(400, { error: "Invalid format" });
+  params.delete("format");
   if (!token) return send(503, { error: "TMDB is not configured." });
   params.set("language", "en-US");
   params.set("include_adult", "false");
@@ -75,7 +84,19 @@ export default async function handler(req, res) {
                 ? "Too many requests. Try again shortly."
                 : "Catalog unavailable.",
       });
-    const json = await r.json();
+    let json = await r.json();
+    if (format) {
+      json = await filterPage(json, format, {
+        Authorization: "Bearer " + token,
+      });
+      if (json.partial) {
+        if (!json.results.length)
+          return send(503, {
+            error: "Could not verify these shows. Please retry.",
+          });
+        return send(200, json);
+      }
+    }
     res.setHeader(
       "Cache-Control",
       "public, max-age=120, s-maxage=900, stale-while-revalidate=1800",

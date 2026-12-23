@@ -1,5 +1,5 @@
 // Streaming series can include shows that originally aired on broadcast TV.
-export const excludedFormats = [10763, 10764, 10766, 10767];
+export { tvFormats as excludedFormats } from "./format.js";
 export const seriesMoods = {
   "Feel good": [35, 10751, 16],
   Adrenaline: [10759, 80],

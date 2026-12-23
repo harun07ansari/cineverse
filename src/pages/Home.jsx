@@ -209,9 +209,19 @@ function SeriesRail() {
     </Result>
   );
 }
+function BroadcastRow() {
+  const q = useData(["tv-formats"], () =>
+    catalog(true, "tv", { broadcast: true, genre: "10764|10767|10766" }),
+  );
+  return (
+    <Result q={q}>
+      {(d) => <Rail title="Reality, talk & daily shows" items={d.results} />}
+    </Result>
+  );
+}
 function IndianShows() {
   const q = useData(["india", "tv"], () =>
-    catalog(true, "tv", { origin: "IN" }),
+    catalog(true, "tv", { origin: "IN", broadcast: true }),
   );
   return (
     <Result q={q}>
@@ -383,10 +393,10 @@ export default function Home() {
               />
               {live && <IndianShows />}
               {live ? (
-                <Row path="trending/tv/week" title="Trending TV shows" />
+                <BroadcastRow />
               ) : (
                 <Rail
-                  title="TV essentials"
+                  title="Series essentials"
                   items={shelf.filter((m) => kind(m) === "tv")}
                 />
               )}

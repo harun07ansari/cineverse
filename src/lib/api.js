@@ -1,3 +1,4 @@
+import { classify } from "./format.js";
 import { excludedFormats, seriesMoods, streamingNetworks } from "./series";
 import { useQuery } from "@tanstack/react-query";
 import { shelf } from "./editorial";
@@ -81,6 +82,11 @@ export async function catalog(live, t = "movie", f = {}, page = 1) {
     mood,
   } = f;
   const series = t === "tv" && f.series === true;
+  const format = series
+    ? "series"
+    : t === "tv" && f.broadcast === true
+      ? "broadcast"
+      : undefined;
   const moodIds = (series ? seriesMoods : moods)[mood];
   const match = (m) =>
     (!genre || ids(m).includes(+genre)) &&
@@ -103,6 +109,7 @@ export async function catalog(live, t = "movie", f = {}, page = 1) {
       .filter(
         (m) =>
           kind(m) === t &&
+          (!format || classify(m) === format) &&
           match(m) &&
           (!q || name(m).toLowerCase().includes(q.toLowerCase())) &&
           (!mood || genre || ids(m).some((g) => moodIds?.includes(g))),
@@ -117,7 +124,12 @@ export async function catalog(live, t = "movie", f = {}, page = 1) {
     field = movie ? "primary_release_date" : "first_air_date",
     y = movie ? "primary_release_year" : "first_air_date_year";
   if (q) {
-    const data = await api("search/" + t, { query: q, page, [y]: year });
+    const data = await api("search/" + t, {
+      query: q,
+      page,
+      [y]: year,
+      format,
+    });
     return { ...data, results: data.results.filter(match).sort(compare) };
   }
   let keyword;
@@ -129,6 +141,7 @@ export async function catalog(live, t = "movie", f = {}, page = 1) {
   }
   const result = await api("discover/" + t, {
     page,
+    format,
     [y]: year,
     with_genres: genre || moodIds?.join("|"),
     without_genres: series ? excludedFormats.join(",") : undefined,

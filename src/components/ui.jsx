@@ -193,17 +193,25 @@ export function useDelay(v) {
   }, [v]);
   return d;
 }
-export function SearchBox({ pick, initial = "", submit, type }) {
+export function SearchBox({
+  pick,
+  initial = "",
+  submit,
+  type,
+  broadcast = false,
+}) {
   const [v, set] = useState(initial),
     q = useDelay(v.trim()),
     nav = useNavigate(),
     [open, show] = useState(false);
   const data = useData(
-    ["suggest", q, type],
+    ["suggest", q, type, broadcast],
     async (l) =>
       (
         await Promise.all(
-          (type ? [type] : ["movie", "tv"]).map((t) => catalog(l, t, { q })),
+          (type ? [type] : ["movie", "tv"]).map((t) =>
+            catalog(l, t, { q, broadcast }),
+          ),
         )
       ).flatMap((d) => d.results.slice(0, 4)),
     !!q && open,

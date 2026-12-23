@@ -83,6 +83,16 @@ try {
   await p.getByRole("button", { name: "Remove Hindi" }).click();
   assert.equal(await title.count(), 0);
   await open("/web-series", "Pick a series");
+  const hero = p.locator(".seriesHero h2");
+  assert.equal(await hero.innerText(), "Breaking Bad");
+  await hero.filter({ hasText: "Game of Thrones" }).waitFor();
+  await p.getByLabel("Pause slideshow").click();
+  await p.getByLabel("Previous slide").click();
+  assert.equal(await hero.innerText(), "Breaking Bad");
+  await p.getByLabel("Previous slide").click();
+  assert.equal(await hero.innerText(), "The Last of Us");
+  await p.getByLabel("Next slide").click();
+  assert.equal(await hero.innerText(), "Breaking Bad");
   await p.getByText("Pick a series").click();
   await p.getByRole("button", { name: "Pick for me" }).click();
   await p.locator(".spot a[href^='/tv/']").first().waitFor();

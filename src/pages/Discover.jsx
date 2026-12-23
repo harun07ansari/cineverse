@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { excludedFormats } from "../lib/series";
 import { Link, useSearchParams } from "react-router-dom";
-import { image, api, catalog, useData, useLive, clean } from "../lib/api";
+import Spotlight from "../components/Spotlight";
+import { api, catalog, useData, useLive, clean } from "../lib/api";
 import { genres, languages, regions, parse, moods } from "../lib/engine";
 import { Result, Grid, Notice, SearchBox, Select } from "../components/ui";
 import { useAccount } from "../lib/account";
@@ -120,12 +121,18 @@ export default function Discover({ mode }) {
     !!region && live,
   );
   const q = useData(
-    ["catalog", t, f, region, series],
+    ["catalog", t, f, region, mode],
     (l) =>
       catalog(
         l,
         t,
-        { ...f, ...(series ? { q: undefined } : {}), series, region },
+        {
+          ...f,
+          broadcast: mode === "tv",
+          ...(series ? { q: undefined } : {}),
+          series,
+          region,
+        },
         page,
       ),
     !ott || live || series,
@@ -140,9 +147,6 @@ export default function Discover({ mode }) {
       min: f.min,
     }),
   );
-  const featured = series
-    ? q.data?.results?.find((x) => x.backdrop_path)
-    : null;
   return (
     <div className="page">
       <h1>
@@ -157,31 +161,20 @@ export default function Discover({ mode }) {
         }
       </h1>
       <Notice />
+      {(series || mode === "tv") && <Spotlight series={series} />}
+      {mode === "tv" && (
+        <p className="my-4">
+          Daily serials, reality shows, talk shows and long-running television.{" "}
+          <Link className="accent" to="/web-series">
+            Explore web series ↗
+          </Link>
+        </p>
+      )}
       {series && (
         <>
-          {featured && (
-            <Link
-              className="seriesHero"
-              to={"/tv/" + featured.id}
-              style={{
-                backgroundImage:
-                  "linear-gradient(90deg,#100e20 0%,#100e20aa 45%,transparent),linear-gradient(0deg,#070815aa,transparent),url(" +
-                  image(featured.backdrop_path, 1280) +
-                  ")",
-              }}
-            >
-              <span className="eyebrow">
-                Series spotlight · {regions[region]}
-              </span>
-              <h2>{featured.name || featured.title}</h2>
-              <span className="line-clamp-2 max-w-lg text-sm text-slate-200">
-                {featured.overview}
-              </span>
-              <span className="accent font-bold">Explore series ↗</span>
-            </Link>
-          )}
           <p className="mt-3">
-            Explore streaming series by language, platform and region.
+            Browse seasonal dramas, limited series and streaming originals.
+            Filters apply to the titles below.
           </p>
           <div className="chips">
             {Object.entries({
@@ -210,7 +203,7 @@ export default function Discover({ mode }) {
               Pick a series
             </Link>
             <Link className="btn ghost" to="/tv">
-              Search all TV shows
+              Browse TV shows
             </Link>
           </div>
         </>
@@ -257,6 +250,7 @@ export default function Discover({ mode }) {
       {!ott && (
         <SearchBox
           key={f.q || t}
+          broadcast={mode === "tv"}
           initial={f.q}
           type={t}
           submit={(v) =>
@@ -366,7 +360,19 @@ export default function Discover({ mode }) {
           <Result q={q}>
             {(d) => (
               <>
-                <Grid items={d.results} />
+                {d.partial && (
+                  <p className="note">
+                    Some formats could not be verified. Showing confirmed
+                    matches.
+                  </p>
+                )}
+                {d.results.length === 0 && d.total_pages > page ? (
+                  <p className="panel">
+                    No matching titles on this page. Try the next page.
+                  </p>
+                ) : (
+                  <Grid items={d.results} />
+                )}
                 {d.total_pages > 1 && (
                   <div className="flex justify-center items-center gap-4 my-10">
                     <button
