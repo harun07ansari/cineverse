@@ -11,7 +11,8 @@ import {
   SearchBox,
   Loading,
 } from "../components/ui";
-import { useData, api, catalog, detail } from "../lib/api";
+import { useLive, useData, api, catalog, detail } from "../lib/api";
+import { buildMap } from "../lib/movieMap";
 import { useAccount } from "../lib/account";
 import {
   rank,
@@ -232,6 +233,7 @@ function Explore({ list, mode }) {
     blend = mode === "blend",
     map = mode === "movie-map";
   const q = useData(["related", mode, a.id, b?.id], async (l) => {
+    if (map) return buildMap(a, l, api, detail);
     let pool = unique(list.flatMap(nearby)).filter(
       (m) => !list.some((x) => x.id === m.id),
     );
@@ -245,7 +247,7 @@ function Explore({ list, mode }) {
         (m) => ![a.id, b.id].includes(m.id),
       );
     }
-    if (map || blend) {
+    if (blend) {
       const candidates = pool.slice(0, 10);
       for (let i = 0; i < candidates.length; i += 3) {
         const batch = await Promise.all(
@@ -271,9 +273,9 @@ function Explore({ list, mode }) {
   return (
     <Result q={q}>
       {(pool) =>
-        map && pool.length ? (
+        map ? (
           <Suspense fallback={<Loading />}>
-            <MapView key={a.id} list={[a, ...pool.slice(0, 10)]} />
+            <MapView key={a.id} seed={a} data={pool} />
           </Suspense>
         ) : (
           <>
@@ -294,6 +296,7 @@ function Explore({ list, mode }) {
   );
 }
 export default function Tools({ mode, title }) {
+  const live = useLive().data;
   const [sp, set] = useSearchParams(),
     selected = [
       ...new Set(sp.getAll("id").filter((x) => /^\d{1,9}$/.test(x))),
@@ -339,6 +342,12 @@ export default function Tools({ mode, title }) {
                     [693134, "Dune: Part Two"],
                   ]
                 : [
+                    ...(live && mode === "movie-map"
+                      ? [
+                          [1145110, "King"],
+                          [5801, "Pather Panchali"],
+                        ]
+                      : []),
                     [693134, "Dune: Part Two"],
                     [157336, "Interstellar"],
                     [155, "The Dark Knight"],
