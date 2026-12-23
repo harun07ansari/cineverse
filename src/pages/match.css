@@ -1,0 +1,228 @@
+.matchStudio {
+  max-width: 1120px;
+  margin: 24px auto 0;
+}
+.matchStudio form,
+.spot {
+  padding: clamp(18px, 3vw, 36px);
+  border-radius: 24px;
+  border: 1px solid #ffffff1c;
+  background:
+    radial-gradient(ellipse at top right, #291a4c88, transparent 66%), #10111a;
+  scroll-margin-top: 20px;
+}
+.studioLead,
+.studioFoot,
+.spotActions,
+.matchTags,
+.matchStudio summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.studioLead {
+  justify-content: space-between;
+}
+.studioLead p,
+.studioFoot small,
+.moodTiles small,
+.spotBody p {
+  color: #bbbdce;
+}
+.studioLead p {
+  margin-top: 6px;
+}
+.moodTiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 22px 0 16px;
+}
+.moodTiles button {
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--tone) 12%, transparent),
+    #ffffff03
+  );
+  border: 1px solid #ffffff14;
+  text-align: left;
+  padding: 18px;
+  border-radius: 16px;
+  justify-content: flex-start;
+  gap: 14px;
+}
+.moodTiles svg,
+.moodTiles button[aria-pressed="true"] {
+  color: var(--tone);
+}
+.moodTiles svg {
+  flex-shrink: 0;
+}
+.moodTiles svg:last-child {
+  margin-left: auto;
+}
+.moodTiles button:hover,
+.moodTiles button[aria-pressed="true"] {
+  border-color: var(--tone);
+  transform: translateY(-2px);
+}
+.moodTiles small {
+  display: block;
+  font-weight: 500;
+  margin-top: 3px;
+}
+.moodText {
+  position: relative;
+}
+.moodText svg {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #bca3ff;
+}
+.moodText input {
+  margin: 0;
+  padding-left: 45px;
+  height: 52px;
+  font-size: 16px;
+  background: #090a12;
+}
+.moodText:focus-within {
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--cyan);
+}
+.matchStudio summary {
+  cursor: pointer;
+  color: #d4cbff;
+  gap: 10px;
+  font-weight: 650;
+  font-size: 14px;
+  padding-block: 19px;
+}
+.matchStudio summary:after {
+  content: "+";
+  margin-left: auto;
+  font-size: 18px;
+}
+.matchStudio details[open] summary:after {
+  content: "−";
+}
+.matchStudio .filters {
+  margin: 0 0 20px;
+}
+.matchTags {
+  gap: 8px;
+  margin: 0 0 17px;
+}
+.matchTags button {
+  background: #203238;
+  color: #92edff;
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.studioFoot {
+  border-top: 1px solid #ffffff14;
+  padding-top: 20px;
+}
+.studioFoot .btn {
+  background: linear-gradient(110deg, #7642e6, #5c34bd);
+  min-width: 170px;
+}
+.matchOutput {
+  scroll-margin-top: 24px;
+  margin: 32px 0;
+  outline: none;
+  perspective: 1100px;
+}
+.matchOutput > .line {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.spot {
+  display: grid;
+  grid-template-columns: minmax(140px, 22%) 1fr;
+  background-size: cover;
+  background-position: center;
+  gap: 12px 28px;
+  align-items: center;
+}
+.spot > a {
+  grid-row: span 2;
+}
+.spot .poster {
+  width: 100%;
+  border-radius: 14px;
+  box-shadow: 0 14px 32px #0006;
+}
+.spot h2 {
+  font-size: clamp(24px, 3.5vw, 46px);
+  line-height: 1.08;
+  margin-block: 12px;
+}
+.spot .meta {
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.spotReason {
+  color: #90ebff;
+  font-weight: 650;
+}
+.spotActions {
+  gap: 9px;
+  margin-top: 18px;
+}
+.spotActions .btn {
+  font-size: 14px;
+  padding: 10px 14px;
+}
+@media (max-width: 740px) {
+  .moodTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .moodTiles button {
+    padding: 12px;
+    display: block;
+    position: relative;
+    font-size: 14px;
+  }
+  .moodTiles svg:first-child {
+    margin-bottom: 7px;
+  }
+  .moodTiles svg:last-child {
+    position: absolute;
+    top: 14px;
+    right: 12px;
+  }
+  .studioFoot .btn {
+    width: 100%;
+  }
+  .matchStudio .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .spot {
+    grid-template-columns: 29% minmax(0, 1fr);
+    gap: 16px;
+  }
+  .spot > a {
+    grid-row: auto;
+  }
+  .spotBody {
+    grid-column: 1/-1;
+  }
+  .spot .eyebrow {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+  .spot .meta,
+  .spotReason {
+    font-size: 12px;
+  }
+  .spotActions .btn {
+    flex: auto;
+  }
+}

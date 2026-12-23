@@ -70,7 +70,18 @@ try {
   await p.locator("article").first().waitFor();
   await open("/pick-for-me", "Pick for me");
   await p.getByRole("button", { name: "Pick for me" }).click();
+  const title = p.locator(".spot h2");
+  const firstPick = await title.innerText();
   await p.getByText("Pick another").click();
+  assert.notEqual(await title.innerText(), firstPick);
+  await p.getByText("Previous", { exact: true }).click();
+  assert.equal(await title.innerText(), firstPick);
+  await open("/mood-match", "Find matches");
+  await p.getByLabel("How are you feeling?").fill("mon kharap, Hindi comedy");
+  await p.getByText("Find matches").click();
+  assert.equal(await title.innerText(), "3 Idiots");
+  await p.getByRole("button", { name: "Remove Hindi" }).click();
+  assert.equal(await title.count(), 0);
   await open("/movie/157336", "Movies like this");
   assert.equal(
     await p.getByRole("link", { name: "3D map", exact: true }).count(),

@@ -1,10 +1,8 @@
 import { useState, lazy, Suspense } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Filters } from "./Discover";
+import Match from "./Match";
 import {
   Grid,
-  Card,
   Result,
   Poster,
   Notice,
@@ -13,108 +11,8 @@ import {
 } from "../components/ui";
 import { useLive, useCollection, useData, catalog, detail } from "../lib/api";
 import { seriesParts } from "../lib/movieMap";
-import { useAccount } from "../lib/account";
-import {
-  rank,
-  moods,
-  parse,
-  unique,
-  genres,
-  ids,
-  url,
-  date,
-  name,
-  relations,
-} from "../lib/engine";
+import { unique, genres, ids, url, date, name, relations } from "../lib/engine";
 const MapView = lazy(() => import("./MapView"));
-function Match({ random }) {
-  const { prefs, rows } = useAccount(),
-    [f, set] = useState({}),
-    [text, write] = useState(""),
-    [run, go] = useState(null),
-    [n, spin] = useState(0);
-  const q = useData(["match", run], (l) => catalog(l, "movie", run), !!run);
-  const items = rank(q.data?.results || [], prefs, rows, run?.mood);
-  return (
-    <>
-      <form
-        className="panel"
-        onSubmit={(e) => {
-          e.preventDefault();
-          go({
-            ...parse(text),
-            ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)),
-          });
-          spin(Math.floor(Math.random() * 10000));
-        }}
-      >
-        {!random && (
-          <>
-            <label>
-              How are you feeling?
-              <input
-                placeholder="I want to laugh after a long day…"
-                maxLength={150}
-                value={text}
-                onChange={(e) => write(e.target.value)}
-              />
-            </label>
-            <div className="chips">
-              {Object.keys(moods).map((m) => (
-                <button
-                  type="button"
-                  key={m}
-                  aria-pressed={f.mood === m}
-                  onClick={() => set({ ...f, mood: f.mood === m ? "" : m })}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        <div className="filters">
-          <Filters tool f={f} change={(k, v) => set({ ...f, [k]: v })} />
-        </div>
-        <button className="btn">
-          {random ? "Pick for me" : "Find matches"}
-        </button>
-      </form>
-      {run && (
-        <Result q={q}>
-          {() =>
-            !items.length ? (
-              <Grid items={[]} />
-            ) : random ? (
-              <div className="max-w-xs mx-auto">
-                <motion.div
-                  key={n}
-                  initial={{ rotateY: 90 }}
-                  animate={{ rotateY: 0 }}
-                >
-                  <Card m={items[n % items.length]} />
-                </motion.div>
-                {items.length > 1 && (
-                  <button className="btn mt-4" onClick={() => spin(n + 1)}>
-                    Pick another
-                  </button>
-                )}
-              </div>
-            ) : (
-              <>
-                <p className="note">
-                  {run.mood || "Recommendations"} · Ranked by genre fit,
-                  personal signals and audience rating. Watched titles excluded.
-                </p>
-                <Grid items={items} />
-              </>
-            )
-          }
-        </Result>
-      )}
-    </>
-  );
-}
 function Compare({ list }) {
   const metrics = {
     Rating: (m) => m.vote_average?.toFixed(1),
@@ -333,7 +231,7 @@ export default function Tools({ mode, title }) {
       <h1>{title}</h1>
       <Notice />
       {["pick-for-me", "mood-match"].includes(mode) ? (
-        <Match random={mode === "pick-for-me"} />
+        <Match key={mode} random={mode === "pick-for-me"} />
       ) : (
         <>
           {!selected.length && (
