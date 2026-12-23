@@ -257,7 +257,17 @@ function Cinema({ groups }) {
   );
 }
 
+// Editorial spotlight: King (Hindi), starring Shah Rukh Khan.
+const spotlightId = 1145110;
 export default function Home() {
+  const featured = useData(["details", "movie", spotlightId], (live) =>
+    live ? detail(true, "movie", spotlightId) : null,
+  );
+  const king =
+    featured.data?.id === spotlightId &&
+    featured.data.original_language === "hi"
+      ? featured.data
+      : null;
   const local = useData(["india", "movies"], (live) =>
     live ? indianMovies() : {},
   );
@@ -277,13 +287,14 @@ export default function Home() {
           (m) => m.backdrop_path && m.overview,
         );
         const slides = unique([
-          ...regional.slice(0, 3),
+          ...(king?.backdrop_path ? [king] : []),
+          ...regional.slice(0, king?.backdrop_path ? 2 : 3),
           ...globalSlides,
-          ...regional.slice(3),
+          ...regional,
         ]).slice(0, 4);
         return (
           <>
-            {live && local.isPending ? (
+            {live && (local.isPending || featured.isPending) ? (
               <div
                 className="hero animate-pulse"
                 role="status"
@@ -295,7 +306,18 @@ export default function Home() {
             <div className="home">
               {live && (
                 <Result q={local}>
-                  {(groups) => <Cinema groups={groups} />}
+                  {(groups) => (
+                    <Cinema
+                      groups={
+                        king?.poster_path
+                          ? {
+                              ...groups,
+                              hi: unique([king, ...(groups.hi || [])]),
+                            }
+                          : groups
+                      }
+                    />
+                  )}
                 </Result>
               )}
               <Rail
