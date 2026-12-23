@@ -28,9 +28,10 @@ export function useLive() {
     queryFn: () => api("status").then((d) => d.live),
   });
 }
-export function useData(key, fn, enabled = true) {
+export function useData(key, fn, enabled = true, options = {}) {
   const status = useLive();
   const q = useQuery({
+    ...options,
     queryKey: [status.data, ...key],
     queryFn: () => fn(status.data),
     enabled: enabled && status.isSuccess,

@@ -1120,3 +1120,30 @@ footer p {
     height: 34px;
   }
 }
+.hero {
+  touch-action: pan-y pinch-zoom;
+}
+.hero .slides {
+  align-items: center;
+}
+.hero .slides .homePause {
+  width: 36px;
+  height: 36px;
+  aspect-ratio: 1;
+  opacity: 1;
+  border-radius: 50%;
+  background: #090a13ad !important;
+  border: 1px solid #ffffff55;
+  backdrop-filter: blur(12px);
+}
+@media (max-width: 700px) {
+  .hero .slides {
+    bottom: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero .back {
+    animation: none;
+    transform: none;
+  }
+}

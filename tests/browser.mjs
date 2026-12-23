@@ -35,6 +35,12 @@ try {
     console.log("OK", path);
   }
   await open("/", "Editor’s picks");
+  const openingTitle = await p.locator(".hero h1").innerText();
+  await p.waitForFunction(
+    (title) => document.querySelector(".hero h1")?.textContent !== title,
+    openingTitle,
+  );
+  await p.getByLabel("Pause movie spotlight").click();
   await p.getByLabel("Feature Interstellar").click();
   await p.locator("h1").getByText("Interstellar").waitFor();
   await p.getByLabel("Navigation").click();

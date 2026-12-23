@@ -101,7 +101,7 @@ export function Save({ m, table = "watchlist", children, cls = "" }) {
     </button>
   );
 }
-export function Card({ m }) {
+export function Card({ m, premiere = false }) {
   return (
     <article
       className="card"
@@ -120,8 +120,19 @@ export function Card({ m }) {
         </div>
         <h3>{name(m)}</h3>
         <small>
-          {date(m).slice(0, 4) || "TBA"} ·{" "}
-          {kind(m) === "movie" ? "Movie" : "TV series"}
+          {premiere ? (
+            <time className="text-cyan-300" dateTime={date(m)}>
+              {new Date(date(m)).toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+                timeZone: "UTC",
+              })}
+            </time>
+          ) : (
+            date(m).slice(0, 4) || "TBA"
+          )}{" "}
+          · {kind(m) === "movie" ? "Movie" : "TV series"}
         </small>
       </Link>
       <Save cls="pin" m={m} />
@@ -139,7 +150,14 @@ export function Grid({ items }) {
     <p className="panel">No titles here yet. Try another selection.</p>
   );
 }
-export function Rail({ title, items, children, icon, compact = false }) {
+export function Rail({
+  title,
+  items,
+  children,
+  icon,
+  compact = false,
+  premiere = false,
+}) {
   const ref = useRef();
   if (!items?.length) return null;
   return (
@@ -179,7 +197,7 @@ export function Rail({ title, items, children, icon, compact = false }) {
       </div>
       <div ref={ref} className="rail">
         {items.map((m) => (
-          <Card key={url(m)} m={m} />
+          <Card key={url(m)} m={m} premiere={premiere} />
         ))}
       </div>
     </section>

@@ -2,6 +2,7 @@ import { filterPage } from "../server/formats.js";
 const route =
   /^(?:(?:discover|search|watch\/providers)\/(?:movie|tv)|trending\/(?:movie|tv)\/(?:day|week)|(?:movie|tv)\/(?:[1-9]\d{0,8}|popular|top_rated)|movie\/upcoming|collection\/[1-9]\d{0,8}|search\/(?:collection|keyword))$/;
 const allowed = {
+  with_type: /^2\|4$/,
   format: /^(broadcast|series)$/,
   with_networks: /^\d{1,7}(\|\d{1,7}){0,23}$/,
   page: /^(?:[1-9]\d?|[1-4]\d\d|500)$/,
@@ -32,7 +33,12 @@ for (const k of [
   "vote_average.gte",
 ])
   allowed[k] = /^\d{1,5}$/;
-for (const k of ["primary_release_date.lte", "first_air_date.lte"])
+for (const k of [
+  "primary_release_date.lte",
+  "primary_release_date.gte",
+  "first_air_date.lte",
+  "first_air_date.gte",
+])
   allowed[k] = /^\d{4}-\d\d-\d\d$/;
 export default async function handler(req, res) {
   const send = (s, data) => {

@@ -1,8 +1,10 @@
-import { useState } from "react";
+import Upcoming from "../components/Upcoming";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Play,
+  Pause,
   Info,
   Flame,
   TrendingUp,
@@ -65,8 +67,21 @@ export function Trailer({ m }) {
   );
 }
 function Hero({ slides }) {
+  const reduced = useReducedMotion();
+  const [paused, pause] = useState(null),
+    touch = useRef(null);
+  const stopped = paused ?? !!reduced;
   const [idx, set] = useState(0),
     a = slides[idx] || slides[0];
+  const count = slides.length;
+  useEffect(() => {
+    if (stopped || count < 2) return;
+    const timer = setInterval(() => {
+      if (!document.hidden && !document.querySelector("dialog[open]"))
+        set((i) => (i + 1) % count);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [idx, count, stopped]);
   const d = useData(["details", "movie", a.id], (l) =>
       detail(l, "movie", a.id),
     ),
@@ -74,6 +89,28 @@ function Hero({ slides }) {
   return (
     <div
       className="hero"
+      role="region"
+      aria-label="Movie spotlight"
+      aria-roledescription="carousel"
+      onTouchStart={(e) => {
+        touch.current = e.touches[0];
+      }}
+      onTouchEnd={(e) => {
+        const s = touch.current,
+          t = e.changedTouches[0];
+        touch.current = null;
+        if (!s) return;
+        const dx = t.clientX - s.clientX;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(t.clientY - s.clientY))
+          set((i) => (i + (dx < 0 ? 1 : -1) + count) % count);
+      }}
+      onFocus={(e) => {
+        if (
+          e.target.matches(":focus-visible") &&
+          !e.target.closest(".homePause")
+        )
+          pause(true);
+      }}
       onPointerMove={(e) => {
         e.currentTarget.style.setProperty(
           "--shift",
@@ -89,7 +126,7 @@ function Hero({ slides }) {
       <motion.div
         className="copy"
         key={m.id}
-        initial={{ opacity: 0, y: 12 }}
+        initial={reduced ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
       >
         <div className="eyebrow">
@@ -123,6 +160,17 @@ function Hero({ slides }) {
         </div>
       </motion.div>
       <div className="slides">
+        {count > 1 && (
+          <button
+            className="homePause"
+            aria-label={
+              stopped ? "Play movie spotlight" : "Pause movie spotlight"
+            }
+            onClick={() => pause(!stopped)}
+          >
+            {stopped ? <Play size={16} /> : <Pause size={16} />}
+          </button>
+        )}
         {slides.map((s, i) => (
           <button
             aria-label={"Feature " + name(s)}
@@ -405,7 +453,7 @@ export default function Home() {
                 <>
                   <Row path="movie/popular" title="Popular movies" />
                   <Row path="movie/top_rated" title="Top rated" />
-                  <Row path="movie/upcoming" title="Upcoming releases" />
+                  <Upcoming />
                 </>
               )}
               <h2>Explore genres</h2>
