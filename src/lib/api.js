@@ -149,3 +149,17 @@ export async function catalog(live, t = "movie", f = {}, page = 1) {
     ? { ...result, results: rank(result.results, {}, [], mood) }
     : result;
 }
+
+export function useCollection(id) {
+  return useData(
+    ["collection", id],
+    (live) =>
+      live
+        ? api("collection/" + id)
+        : {
+            id,
+            parts: shelf.filter((m) => m.belongs_to_collection?.id === id),
+          },
+    !!id,
+  );
+}

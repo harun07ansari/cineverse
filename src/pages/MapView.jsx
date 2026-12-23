@@ -4,26 +4,20 @@ import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { date, name, url } from "../lib/engine";
 import { Poster } from "../components/ui";
-const colors = {
-  Franchise: "#fbbf24",
-  Director: "#a78bfa",
-  Cast: "#22d3ee",
-  Themes: "#fb7185",
-  Genre: "#4ade80",
-};
-export default function MapView({ seed, data }) {
-  const [filter, choose] = useState("All"),
-    [page, go] = useState(0);
+export default function MapView({ seed, parts, title }) {
+  const [page, go] = useState(0);
   const [focus, select] = useState(1),
     [flat, set] = useState(false),
     [spin, rotate] = useState(false);
   const root = useRef(),
     motion = useRef(false);
   motion.current = spin;
-  const { edges, partial } = data;
   const matches = useMemo(
-    () => edges.filter((x) => filter === "All" || x.types.includes(filter)),
-    [edges, filter],
+    () =>
+      parts.flatMap((movie, i) =>
+        movie.id === seed.id ? [] : [{ movie, position: i + 1 }],
+      ),
+    [parts, seed.id],
   );
   const visible = useMemo(
     () => matches.slice(page * 6, page * 6 + 6),
@@ -39,8 +33,9 @@ export default function MapView({ seed, data }) {
     select(i);
     rotate(false);
   };
+  const center = parts.findIndex((m) => m.id === seed.id) + 1;
   const tint = (i) =>
-    i ? colors[filter === "All" ? visible[i - 1].types[0] : filter] : "#8b5cf6";
+    !i ? "#8b5cf6" : visible[i - 1].position < center ? "#22d3ee" : "#fbbf24";
   useEffect(() => {
     if (flat || !visible.length) return;
     const el = root.current,
@@ -174,7 +169,7 @@ export default function MapView({ seed, data }) {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [list, flat, filter]);
+  }, [list, flat, center]);
   const order = seed.belongs_to_collection && (
     <Link className="accent" to={"/watch-order?id=" + seed.id}>
       Watch order ↗
@@ -182,127 +177,86 @@ export default function MapView({ seed, data }) {
   );
   return (
     <>
-      {partial && (
-        <p role="status" className="note">
-          Some TMDB data was unavailable. Showing verified connections only.
+      <div className="line flex-wrap">
+        <h2>{title}</h2>
+        {order}
+      </div>
+      <p className="my-4">Release order · {parts.length} films</p>
+      <div className="line mb-3">
+        <p className="text-sm">
+          {flat ? "Choose a connection" : "Drag to orbit · Tap a movie"}
         </p>
-      )}
-      {!edges.length ? (
-        <div className="panel">
-          <h2>{name(seed)}</h2>
-          <p className="my-4">
-            No close matches found with the available credits and story details.
-          </p>
-          {order}
-          <Link to={url(seed)}>Open details ↗</Link>
-        </div>
-      ) : (
-        <>
-          <div className="line flex-wrap">
-            <h2>Connected to {name(seed)}</h2>
-            {order}
-          </div>
-          <div className="chips">
-            {["All", ...Object.keys(colors)].map((k) => {
-              const count =
-                k === "All"
-                  ? edges.length
-                  : edges.filter((x) => x.types.includes(k)).length;
-              return (
-                count > 0 && (
-                  <button
-                    key={k}
-                    aria-pressed={filter === k}
-                    onClick={() => {
-                      choose(k);
-                      go(0);
-                      change(1);
-                    }}
-                  >
-                    {k !== "All" && <span style={{ color: colors[k] }}>●</span>}
-                    {k} · {count}
-                  </button>
-                )
-              );
-            })}
-          </div>
-          <div className="line mb-3">
-            <p className="text-sm">
-              {flat ? "Choose a connection" : "Drag to orbit · Tap a movie"}
-            </p>
-            {!flat && (
-              <button onClick={() => rotate(!spin)}>
-                {spin ? "Pause" : "Rotate"}
-              </button>
-            )}
-            {matches.length > 6 && (
-              <button
-                onClick={() => {
-                  go(page ? 0 : 1);
-                  change(1);
-                }}
-              >
-                {page ? "← First six" : "More →"}
-              </button>
-            )}
-          </div>
-          <div className="mapLayout">
-            {!flat && (
-              <div className="space" ref={root}>
-                {list.map((m, i) => (
-                  <button
-                    style={{ borderColor: tint(i) }}
-                    tabIndex={-1}
-                    title={name(m)}
-                    key={m.id}
-                    onClick={() => change(i)}
-                    aria-pressed={i === focus}
-                  >
-                    {name(m)}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="panel matchPanel" aria-live="polite">
-              <div className="flex gap-4 items-center">
-                <Poster key={active.id} m={active} w={154} />
-                <div>
-                  <small>
-                    {date(active).slice(0, 4)} ·{" "}
-                    {edge ? "Movie connection" : "Map center"}
-                  </small>
-                  <h2>{name(active)}</h2>
-                </div>
-              </div>
-              {edge ? (
-                <>
-                  <h3>Why this movie?</h3>
-                  {edge.reasons.map((reason) => (
-                    <p key={reason}>{reason}</p>
-                  ))}
-                  <Link className="btn" to={"/movie-map?id=" + active.id}>
-                    Explore from here →
-                  </Link>
-                </>
-              ) : (
-                <p>Select a film to see what connects it to {name(seed)}.</p>
-              )}
-              <Link to={url(active)}>Open details ↗</Link>
-            </div>
-          </div>
-          <div className="chips">
+        {!flat && (
+          <button onClick={() => rotate(!spin)}>
+            {spin ? "Pause" : "Rotate"}
+          </button>
+        )}
+        {matches.length > 6 && (
+          <button
+            onClick={() => {
+              go((page + 1) % Math.ceil(matches.length / 6));
+              change(1);
+            }}
+          >
+            {(page + 1) * 6 >= matches.length ? "← First six" : "More →"}
+          </button>
+        )}
+      </div>
+      <div className="mapLayout">
+        {!flat && (
+          <div className="space" ref={root}>
             {list.map((m, i) => (
               <button
+                style={{ borderColor: tint(i) }}
+                tabIndex={-1}
+                title={name(m)}
                 key={m.id}
-                aria-pressed={focus === i}
                 onClick={() => change(i)}
+                aria-pressed={i === focus}
               >
-                {name(m)}
+                #{i ? visible[i - 1].position : center} · {name(m)}
               </button>
             ))}
           </div>
-        </>
-      )}
+        )}
+        <div className="panel matchPanel" aria-live="polite">
+          <div className="flex gap-4 items-center">
+            <Poster key={active.id} m={active} w={154} />
+            <div>
+              <small>
+                {date(active).slice(0, 4)} ·{" "}
+                {edge ? "Movie connection" : "Map center"}
+              </small>
+              <h2>{name(active)}</h2>
+            </div>
+          </div>
+          {edge ? (
+            <>
+              <h3>{title}</h3>
+              <p>
+                Film {edge.position} of {parts.length} in release order
+              </p>
+              <Link className="btn" to={"/movie-map?id=" + active.id}>
+                Explore from here →
+              </Link>
+            </>
+          ) : (
+            <p>Select a film to see what connects it to {name(seed)}.</p>
+          )}
+          <Link to={url(active)}>Open details ↗</Link>
+        </div>
+      </div>
+      <div className="chips">
+        {list.map((m, i) => (
+          <button
+            key={m.id}
+            aria-pressed={focus === i}
+            onClick={() => change(i)}
+          >
+            #{i ? visible[i - 1].position : center} · {name(m)}
+          </button>
+        ))}
+      </div>
     </>
   );
 }

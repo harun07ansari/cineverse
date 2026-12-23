@@ -11,8 +11,8 @@ import {
   SearchBox,
   Loading,
 } from "../components/ui";
-import { useLive, useData, api, catalog, detail } from "../lib/api";
-import { buildMap } from "../lib/movieMap";
+import { useLive, useCollection, useData, catalog, detail } from "../lib/api";
+import { seriesParts } from "../lib/movieMap";
 import { useAccount } from "../lib/account";
 import {
   rank,
@@ -170,16 +170,7 @@ const chronology = {
 function Order({ m }) {
   const c = m.belongs_to_collection?.id,
     [story, set] = useState(false);
-  const q = useData(
-    ["collection", c],
-    (l) =>
-      l
-        ? api("collection/" + c)
-        : import("../lib/editorial").then(({ shelf }) => ({
-            parts: shelf.filter((x) => x.belongs_to_collection?.id === c),
-          })),
-    !!c,
-  );
+  const q = useCollection(c);
   if (!c) return <p>No TMDB collection linked. Try Dune or The Dark Knight.</p>;
   return (
     <Result q={q}>
@@ -228,12 +219,44 @@ const nearby = (m) => [
   ...(m.recommendations?.results || []),
   ...(m.similar?.results || []),
 ];
+function SeriesMap({ seed }) {
+  const id = seed.belongs_to_collection?.id;
+  const q = useCollection(id);
+  const empty = (
+    <div className="panel">
+      <p role="status">
+        No other films are linked to {name(seed)} in this collection. Maps are
+        available for film series only.
+      </p>
+      <Link className="accent" to={"/movies-like?id=" + seed.id}>
+        Find similar movies →
+      </Link>
+    </div>
+  );
+  if (!id) return empty;
+  return (
+    <Result q={q}>
+      {(collection) => {
+        const parts = seriesParts(seed, collection);
+        if (!parts.length) return empty;
+        return (
+          <Suspense fallback={<Loading />}>
+            <MapView
+              key={seed.id}
+              seed={seed}
+              parts={parts}
+              title={collection.name || "Film series"}
+            />
+          </Suspense>
+        );
+      }}
+    </Result>
+  );
+}
 function Explore({ list, mode }) {
   const [a, b] = list,
-    blend = mode === "blend",
-    map = mode === "movie-map";
+    blend = mode === "blend";
   const q = useData(["related", mode, a.id, b?.id], async (l) => {
-    if (map) return buildMap(a, l, api, detail);
     let pool = unique(list.flatMap(nearby)).filter(
       (m) => !list.some((x) => x.id === m.id),
     );
@@ -272,26 +295,20 @@ function Explore({ list, mode }) {
   });
   return (
     <Result q={q}>
-      {(pool) =>
-        map ? (
-          <Suspense fallback={<Loading />}>
-            <MapView key={a.id} seed={a} data={pool} />
-          </Suspense>
-        ) : (
-          <>
-            {blend && pool.length > 0 && (
-              <p className="panel">
-                Top blend · {name(pool[0])}
-                <br />
-                {name(a)} → {relations(a, pool[0]).join(", ")}
-                <br />
-                {name(b)} → {relations(b, pool[0]).join(", ")}
-              </p>
-            )}
-            <Grid items={pool} />
-          </>
-        )
-      }
+      {(pool) => (
+        <>
+          {blend && pool.length > 0 && (
+            <p className="panel">
+              Top blend · {name(pool[0])}
+              <br />
+              {name(a)} → {relations(a, pool[0]).join(", ")}
+              <br />
+              {name(b)} → {relations(b, pool[0]).join(", ")}
+            </p>
+          )}
+          <Grid items={pool} />
+        </>
+      )}
     </Result>
   );
 }
@@ -321,11 +338,13 @@ export default function Tools({ mode, title }) {
         <>
           {!selected.length && (
             <p className="mb-5">
-              {limit === 1
-                ? "Choose a movie to start."
-                : limit === 2
-                  ? "Choose two different movies to blend."
-                  : "Select two to four different movies."}
+              {mode === "movie-map"
+                ? "Choose a movie in a series to see the other films in release order."
+                : limit === 1
+                  ? "Choose a movie to start."
+                  : limit === 2
+                    ? "Choose two different movies to blend."
+                    : "Select two to four different movies."}
             </p>
           )}
           {selected.length < limit && (
@@ -341,18 +360,24 @@ export default function Tools({ mode, title }) {
                     [11, "Star Wars"],
                     [693134, "Dune: Part Two"],
                   ]
-                : [
-                    ...(live && mode === "movie-map"
-                      ? [
-                          [1145110, "King"],
-                          [5801, "Pather Panchali"],
-                        ]
-                      : []),
-                    [693134, "Dune: Part Two"],
-                    [157336, "Interstellar"],
-                    [155, "The Dark Knight"],
-                    [603, "The Matrix"],
-                  ]
+                : mode === "movie-map"
+                  ? [
+                      ...(live
+                        ? [
+                            [5801, "Pather Panchali"],
+                            [155, "The Dark Knight"],
+                            [603, "The Matrix"],
+                          ]
+                        : []),
+                      [693134, "Dune: Part Two"],
+                      [11, "Star Wars"],
+                    ]
+                  : [
+                      [693134, "Dune: Part Two"],
+                      [157336, "Interstellar"],
+                      [155, "The Dark Knight"],
+                      [603, "The Matrix"],
+                    ]
               ).map(([id, n]) => (
                 <button key={id} onClick={() => update([id])}>
                   {n}
@@ -382,7 +407,9 @@ export default function Tools({ mode, title }) {
                   ))}
                 </div>
                 {list.length >= Math.min(limit, 2) &&
-                  (mode === "compare" ? (
+                  (mode === "movie-map" ? (
+                    <SeriesMap seed={list[0]} />
+                  ) : mode === "compare" ? (
                     <Compare list={list} />
                   ) : mode === "watch-order" ? (
                     <Order key={list[0].id} m={list[0]} />

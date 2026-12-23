@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { useState } from "react";
-import { useData, detail, image } from "../lib/api";
+import { seriesParts } from "../lib/movieMap";
+import { useCollection, useData, detail, image } from "../lib/api";
 import { useAccount } from "../lib/account";
 import { regions, genres, ids, name, date } from "../lib/engine";
 import {
@@ -13,6 +14,15 @@ import {
   Notice,
 } from "../components/ui";
 import { Trailer } from "./Home";
+function MapLink({ movie }) {
+  const q = useCollection(movie.belongs_to_collection?.id);
+  if (!seriesParts(movie, q.data).length) return null;
+  return (
+    <Link className="btn ghost" to={"/movie-map?id=" + movie.id}>
+      3D map
+    </Link>
+  );
+}
 function Providers({ m }) {
   const { prefs } = useAccount(),
     [r, set] = useState(""),
@@ -186,9 +196,10 @@ export default function Details({ type }) {
             <Notice />
             {type === "movie" && (
               <div className="chips">
+                <MapLink movie={m} />
                 {Object.entries({
                   "movies-like": "Movies like this",
-                  "movie-map": "3D map",
+
                   compare: "Compare",
                   blend: "Blend",
                   ...(m.belongs_to_collection

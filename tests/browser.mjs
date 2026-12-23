@@ -71,6 +71,13 @@ try {
   await open("/pick-for-me", "Pick for me");
   await p.getByRole("button", { name: "Pick for me" }).click();
   await p.getByText("Pick another").click();
+  await open("/movie/157336", "Movies like this");
+  assert.equal(
+    await p.getByRole("link", { name: "3D map", exact: true }).count(),
+    0,
+  );
+  await open("/movie-map?id=157336", "Find similar movies →");
+  assert.equal(await p.locator("canvas").count(), 0);
   await open("/movie-map?id=693134", "Open details ↗");
   console.log("3D canvas", await p.locator("canvas").count());
   if (process.env.REQUIRE_3D) await p.locator("canvas").waitFor();
