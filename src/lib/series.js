@@ -32,3 +32,19 @@ export function seriesIntent(input) {
   }
   return f;
 }
+
+// Original networks, distinct from the region's current watch providers.
+export const streamingNetworks = [
+  2139, // hoichoi
+  3919, // Disney+ Hotstar
+  2646, // SonyLIV
+  2532, // Voot
+  4008, // JioCinema
+  2590, // ZEE5
+  2964, // MX Player
+  1024, // Prime Video
+  213, // Netflix
+  2552, // Apple TV
+  453, // Hulu
+  2739, // Disney+
+];

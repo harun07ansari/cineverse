@@ -103,4 +103,4 @@ This product uses the TMDB API but is not endorsed or certified by TMDB. Metadat
 
 ### Web Series
 
-Open /web-series for subscription streaming in the selected region. TMDB Discover TV and JustWatch availability supply the catalog. News, reality, soap and talk genres are excluded. Broadcast series that are streaming may also appear. The TV Shows page still searches the broader catalog. /pick-for-me?type=tv and /mood-match?type=tv use TV genres and episode length. Offline mode shows editorial titles without availability guarantees.
+Open /web-series for subscription streaming in the selected region. TMDB Discover TV and JustWatch availability supply the catalog. News, reality, soap and talk genres are excluded. The network filter covers selected streaming services. Licensed broadcast shows and originals from unlisted networks may be missing. The TV Shows page still searches the broader catalog. /pick-for-me?type=tv and /mood-match?type=tv use TV genres and episode length. Offline mode shows editorial titles without availability guarantees.

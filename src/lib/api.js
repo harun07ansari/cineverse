@@ -1,4 +1,4 @@
-import { excludedFormats, seriesMoods } from "./series";
+import { excludedFormats, seriesMoods, streamingNetworks } from "./series";
 import { useQuery } from "@tanstack/react-query";
 import { shelf } from "./editorial";
 import { kind, date, name, ids, moods, relations, rank } from "./engine";
@@ -132,6 +132,7 @@ export async function catalog(live, t = "movie", f = {}, page = 1) {
     [y]: year,
     with_genres: genre || moodIds?.join("|"),
     without_genres: series ? excludedFormats.join(",") : undefined,
+    with_networks: series ? streamingNetworks.join("|") : undefined,
     with_origin_country: f.origin === "IN" ? "IN" : undefined,
     with_original_language: lang,
     "with_runtime.lte": max,

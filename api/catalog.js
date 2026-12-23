@@ -1,6 +1,7 @@
 const route =
   /^(?:(?:discover|search|watch\/providers)\/(?:movie|tv)|trending\/(?:movie|tv)\/(?:day|week)|(?:movie|tv)\/(?:[1-9]\d{0,8}|popular|top_rated)|movie\/upcoming|collection\/[1-9]\d{0,8}|search\/(?:collection|keyword))$/;
 const allowed = {
+  with_networks: /^\d{1,7}(\|\d{1,7}){0,23}$/,
   page: /^(?:[1-9]\d?|[1-4]\d\d|500)$/,
   query: /^[^\x00-\x1f]{1,120}$/u,
   sort_by:

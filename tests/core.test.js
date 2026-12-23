@@ -90,6 +90,7 @@ test("catalog forwards only supported filters and authenticates on the server", 
         "credits,videos,similar,recommendations,watch/providers,keywords",
     },
     { path: "search/movie", query: "A & B" },
+    { path: "discover/tv", with_networks: "2139|213|1024", without_genres: "10763,10764" },
   ]) {
     const res = {
       setHeader() {},
