@@ -43,6 +43,7 @@ const main = {
   "": "Home",
   discover: "Discover",
   movies: "Movies",
+  "web-series": "Web Series",
   tv: "TV Shows",
 };
 function Logo() {
@@ -131,7 +132,7 @@ function Shell() {
           >
             <Routes>
               <Route path="/" element={<Home />} />
-              {["discover", "movies", "tv", "ott"].map((p) => (
+              {["discover", "movies", "tv", "web-series", "ott"].map((p) => (
                 <Route key={p} path={p} element={<Discover mode={p} />} />
               ))}
               {["movie", "tv"].map((p) => (

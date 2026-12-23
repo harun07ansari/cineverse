@@ -100,3 +100,7 @@ For browser smoke tests, stop any server on 5173, build without service credenti
 ## Credits
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. Metadata, artwork links and the attribution logo are from [TMDB](https://www.themoviedb.org). Streaming availability is provided by JustWatch via TMDB. Review [TMDB terms and attribution](https://developer.themoviedb.org/docs/faq) and [provider guidance](https://developer.themoviedb.org/reference/movie-watch-providers). Arrange appropriate licensing before commercial use. Film artwork, trademarks, trailers and other third-party materials remain with their respective owners.
+
+### Web Series
+
+Open /web-series for subscription streaming in the selected region. TMDB Discover TV and JustWatch availability supply the catalog. News, reality, soap and talk genres are excluded. Broadcast series that are streaming may also appear. The TV Shows page still searches the broader catalog. /pick-for-me?type=tv and /mood-match?type=tv use TV genres and episode length. Offline mode shows editorial titles without availability guarantees.

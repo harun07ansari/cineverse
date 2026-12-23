@@ -1,10 +1,17 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { api, catalog, useData, useLive, clean } from "../lib/api";
+import { excludedFormats } from "../lib/series";
+import { Link, useSearchParams } from "react-router-dom";
+import { image, api, catalog, useData, useLive, clean } from "../lib/api";
 import { genres, languages, regions, parse, moods } from "../lib/engine";
 import { Result, Grid, Notice, SearchBox, Select } from "../components/ui";
 import { useAccount } from "../lib/account";
-export function Filters({ f, change, t = "movie", tool = false }) {
+export function Filters({
+  f,
+  change,
+  t = "movie",
+  tool = false,
+  series = false,
+}) {
   const live = useLive().data;
   const config = {
     genre: [
@@ -13,7 +20,8 @@ export function Filters({ f, change, t = "movie", tool = false }) {
         Object.entries(genres).filter(([g]) =>
           t === "movie"
             ? +g < 10759
-            : ![28, 12, 14, 36, 27, 10402, 10749, 878, 53, 10752, 37].includes(
+            : !(series && excludedFormats.includes(+g)) &&
+              ![28, 12, 14, 36, 27, 10402, 10749, 878, 53, 10752, 37].includes(
                 +g,
               ),
         ),
@@ -35,8 +43,16 @@ export function Filters({ f, change, t = "movie", tool = false }) {
     ...(tool
       ? {
           max: [
-            "Runtime",
+            series ? "Episode length" : "Runtime",
             {
+              ...(series
+                ? {
+                    20: "≤ 20 min",
+                    30: "≤ 30 min",
+                    45: "≤ 45 min",
+                    60: "≤ 60 min",
+                  }
+                : {}),
               90: "≤ 90 min",
               120: "≤ 2 hours",
               150: "≤ 2½ hours",
@@ -73,17 +89,18 @@ export function Filters({ f, change, t = "movie", tool = false }) {
 export default function Discover({ mode }) {
   const { prefs } = useAccount(),
     [sp, set] = useSearchParams(),
+    series = mode === "web-series",
     f = Object.fromEntries(sp),
     t =
       mode === "movies"
         ? "movie"
-        : mode === "tv"
+        : mode === "tv" || series
           ? "tv"
           : f.type === "tv"
             ? "tv"
             : "movie",
     page = Number(f.page) || 1,
-    ott = mode === "ott",
+    ott = mode === "ott" || series,
     region = ott ? f.region || prefs.region || "IN" : undefined,
     live = useLive().data;
   const [text, write] = useState(""),
@@ -103,10 +120,29 @@ export default function Discover({ mode }) {
     !!region && live,
   );
   const q = useData(
-    ["catalog", t, f, region],
-    (l) => catalog(l, t, { ...f, region }, page),
-    !ott || live,
+    ["catalog", t, f, region, series],
+    (l) =>
+      catalog(
+        l,
+        t,
+        { ...f, ...(series ? { q: undefined } : {}), series, region },
+        page,
+      ),
+    !ott || live || series,
   );
+  const params = new URLSearchParams(
+    clean({
+      type: "tv",
+      region,
+      lang: f.lang,
+      genre: f.genre,
+      year: f.year,
+      min: f.min,
+    }),
+  );
+  const featured = series
+    ? q.data?.results?.find((x) => x.backdrop_path)
+    : null;
   return (
     <div className="page">
       <h1>
@@ -114,12 +150,71 @@ export default function Discover({ mode }) {
           {
             movies: "Movies",
             tv: "TV shows",
+            "web-series": "Web Series",
             discover: "Discover",
             ott: "Streaming guide",
           }[mode]
         }
       </h1>
       <Notice />
+      {series && (
+        <>
+          {featured && (
+            <Link
+              className="seriesHero"
+              to={"/tv/" + featured.id}
+              style={{
+                backgroundImage:
+                  "linear-gradient(90deg,#100e20 0%,#100e20aa 45%,transparent),linear-gradient(0deg,#070815aa,transparent),url(" +
+                  image(featured.backdrop_path, 1280) +
+                  ")",
+              }}
+            >
+              <span className="eyebrow">
+                Series spotlight · {regions[region]}
+              </span>
+              <h2>{featured.name || featured.title}</h2>
+              <span className="line-clamp-2 max-w-lg text-sm text-slate-200">
+                {featured.overview}
+              </span>
+              <span className="accent font-bold">Explore series ↗</span>
+            </Link>
+          )}
+          <p className="mt-3">
+            Explore streaming series by language, platform and region.
+          </p>
+          <div className="chips">
+            {Object.entries({
+              hi: "Hindi",
+              bn: "Bengali",
+              en: "English",
+              ko: "Korean",
+              ta: "Tamil",
+              te: "Telugu",
+              ml: "Malayalam",
+            }).map(([code, label]) => (
+              <button
+                key={code}
+                aria-pressed={f.lang === code}
+                onClick={() => change("lang", f.lang === code ? "" : code)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-3 flex-wrap mb-4">
+            <Link className="btn ghost" to={"/mood-match?" + params}>
+              Match my mood
+            </Link>
+            <Link className="btn ghost" to={"/pick-for-me?" + params}>
+              Pick a series
+            </Link>
+            <Link className="btn ghost" to="/tv">
+              Search all TV shows
+            </Link>
+          </div>
+        </>
+      )}
       {live && !f.q && (
         <div className="chips" aria-label="Country of origin">
           <button
@@ -132,11 +227,15 @@ export default function Discover({ mode }) {
             aria-pressed={f.origin === "IN"}
             onClick={() => change("origin", "IN")}
           >
-            {t === "movie" ? "Indian movies" : "Indian TV shows"}
+            {t === "movie"
+              ? "Indian movies"
+              : series
+                ? "Indian series"
+                : "Indian TV shows"}
           </button>
         </div>
       )}
-      {!["movies", "tv"].includes(mode) && (
+      {!["movies", "tv", "web-series"].includes(mode) && (
         <div className="switch my-5">
           {["movie", "tv"].map((k, i) => (
             <button
@@ -200,14 +299,14 @@ export default function Discover({ mode }) {
         </form>
       )}
       {hint && <p>{hint}</p>}
-      {ott && !live ? (
+      {ott && !live && !series ? (
         <p className="panel">
           Regional availability requires a TMDB connection.
         </p>
       ) : (
         <>
           <div className="filters">
-            {ott && (
+            {ott && live && (
               <>
                 <Select
                   label="Region"
@@ -230,7 +329,7 @@ export default function Discover({ mode }) {
                 </Result>
               </>
             )}
-            <Filters f={f} t={t} change={change} />
+            <Filters f={f} t={t} series={series} change={change} />
             <button
               onClick={() => {
                 set({ type: t });
@@ -247,7 +346,7 @@ export default function Discover({ mode }) {
               page.
             </p>
           )}
-          {ott && (
+          {ott && live && (
             <p className="note">
               Subscription streaming · Availability by JustWatch. Open a title
               for viewing options.

@@ -15,6 +15,7 @@ const allowed = {
 };
 for (const k of [
   "with_genres",
+  "without_genres",
   "with_watch_providers",
   "with_keywords",
   "with_people",

@@ -42,3 +42,21 @@ test("shuffled draws preserve all picks once and start in the top eight", () => 
   assert.ok(result.slice(0, 8).every((i) => i < 8));
   assert.equal(items[0], 0);
 });
+import { seriesIntent } from "../src/lib/series.js";
+test("TV genres, series names, air dates and scoped history", () => {
+  const f = seriesIntent(readMood("mind bending sci-fi"));
+  assert.equal(f.genre, "10765");
+  const m = {
+    id: 17,
+    name: "Series",
+    first_air_date: "2020-01-01",
+    genre_ids: [10765],
+  };
+  assert.deepEqual(
+    shortlist([m], f, {}, [
+      { table: "watched", item: { id: 17, title: "Film" } },
+    ]),
+    [m],
+  );
+  assert.deepEqual(shortlist([m], f, {}, [{ table: "watched", item: m }]), []);
+});

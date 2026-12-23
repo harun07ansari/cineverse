@@ -988,3 +988,37 @@ footer p {
     max-width: 24%;
   }
 }
+@media (min-width: 1024px) and (max-width: 1240px) {
+  header {
+    gap: 2vw;
+    padding-inline: 2vw;
+  }
+  header nav {
+    gap: 1.5vw;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+}
+.seriesHero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: end;
+  gap: 12px;
+  min-height: clamp(240px, 26vw, 370px);
+  border-radius: 22px;
+  margin-block: 22px;
+  padding: clamp(20px, 3vw, 44px);
+  background-position: center 32%;
+  background-size: cover;
+  border: 1px solid #ffffff21;
+}
+.seriesHero h2 {
+  font-size: clamp(25px, 3vw, 48px);
+  line-height: 1.1;
+  max-width: 90%;
+}
+.seriesHero:hover {
+  border-color: var(--purple);
+  color: white;
+}

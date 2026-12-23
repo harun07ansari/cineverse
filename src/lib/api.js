@@ -1,3 +1,4 @@
+import { excludedFormats, seriesMoods } from "./series";
 import { useQuery } from "@tanstack/react-query";
 import { shelf } from "./editorial";
 import { kind, date, name, ids, moods, relations, rank } from "./engine";
@@ -79,6 +80,8 @@ export async function catalog(live, t = "movie", f = {}, page = 1) {
     theme,
     mood,
   } = f;
+  const series = t === "tv" && f.series === true;
+  const moodIds = (series ? seriesMoods : moods)[mood];
   const match = (m) =>
     (!genre || ids(m).includes(+genre)) &&
     (!lang || m.original_language === lang) &&
@@ -102,7 +105,7 @@ export async function catalog(live, t = "movie", f = {}, page = 1) {
           kind(m) === t &&
           match(m) &&
           (!q || name(m).toLowerCase().includes(q.toLowerCase())) &&
-          (!mood || genre || ids(m).some((g) => moods[mood]?.includes(g))),
+          (!mood || genre || ids(m).some((g) => moodIds?.includes(g))),
       )
       .sort(compare);
     return {
@@ -127,7 +130,8 @@ export async function catalog(live, t = "movie", f = {}, page = 1) {
   const result = await api("discover/" + t, {
     page,
     [y]: year,
-    with_genres: genre || moods[mood]?.join("|"),
+    with_genres: genre || moodIds?.join("|"),
+    without_genres: series ? excludedFormats.join(",") : undefined,
     with_origin_country: f.origin === "IN" ? "IN" : undefined,
     with_original_language: lang,
     "with_runtime.lte": max,

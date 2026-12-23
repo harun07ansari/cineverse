@@ -1,4 +1,14 @@
-import { parse, genres, languages, ids, moods, date, rank } from "./engine.js";
+import { seriesMoods } from "./series.js";
+import {
+  name,
+  parse,
+  genres,
+  languages,
+  ids,
+  moods,
+  date,
+  rank,
+} from "./engine.js";
 
 export function readMood(input) {
   const raw = input
@@ -64,11 +74,14 @@ export function shortlist(
       const g = ids(m);
       return (
         m.id &&
-        m.title &&
+        name(m) &&
         !m.adult &&
         date(m) &&
         date(m) <= today &&
-        (!f.mood || g.some((x) => moods[f.mood].includes(x))) &&
+        (!f.mood ||
+          g.some((x) =>
+            (f.series ? seriesMoods : moods)[f.mood].includes(x),
+          )) &&
         (!(f.avoidHorror || f.mood === "Feel good") || !g.includes(27)) &&
         (!f.genre || g.includes(+f.genre)) &&
         (!f.lang || m.original_language === f.lang) &&

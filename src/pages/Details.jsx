@@ -217,6 +217,36 @@ export default function Details({ type }) {
               </div>
             )}
             <Providers m={m} />
+            {type === "tv" && m.seasons?.length > 0 && (
+              <section>
+                <h2>
+                  Season guide{" "}
+                  {m.number_of_episodes > 0 && (
+                    <small className="text-sm text-cyan-300">
+                      {" "}
+                      · {m.number_of_episodes} episodes
+                    </small>
+                  )}
+                </h2>
+                <div className="grid md:grid-cols-2 gap-3 my-5">
+                  {m.seasons.map((s) => (
+                    <details key={s.id} className="rounded-xl bg-white/5 p-4">
+                      <summary className="cursor-pointer font-bold">
+                        {s.name || "Season " + s.season_number}{" "}
+                        {s.air_date && " · " + s.air_date.slice(0, 4)}{" "}
+                        <span className="text-sm text-purple-300">
+                          {" "}
+                          · {s.episode_count ?? "—"} episodes
+                        </span>
+                      </summary>
+                      <p className="mt-3">
+                        {s.overview || "Season synopsis unavailable."}
+                      </p>
+                    </details>
+                  ))}
+                </div>
+              </section>
+            )}
             {m.credits?.cast?.length > 0 && (
               <section>
                 <h2>Cast</h2>

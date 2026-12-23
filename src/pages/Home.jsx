@@ -188,6 +188,27 @@ async function indianMovies() {
   );
 }
 
+function SeriesRail() {
+  const { prefs } = useAccount();
+  const region = prefs.region || "IN";
+  const q = useData(["series-home", region], (live) =>
+    catalog(live, "tv", { series: true, region, origin: "IN" }),
+  );
+  return (
+    <Result q={q}>
+      {(d) => (
+        <Rail title="Indian web series" items={d.results}>
+          <Link
+            className="accent text-sm"
+            to={"/web-series?origin=IN&region=" + region}
+          >
+            View all ↗
+          </Link>
+        </Rail>
+      )}
+    </Result>
+  );
+}
 function IndianShows() {
   const q = useData(["india", "tv"], () =>
     catalog(true, "tv", { origin: "IN" }),
@@ -340,6 +361,7 @@ export default function Home() {
                 )}
               </Rail>
               <Notice />
+              {live && <SeriesRail />}
               <div className="features">
                 {[
                   [Sparkles, "Mood Match AI", "mood-match"],

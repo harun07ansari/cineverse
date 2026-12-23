@@ -82,6 +82,14 @@ try {
   assert.equal(await title.innerText(), "3 Idiots");
   await p.getByRole("button", { name: "Remove Hindi" }).click();
   assert.equal(await title.count(), 0);
+  await open("/web-series", "Pick a series");
+  await p.getByText("Pick a series").click();
+  await p.getByRole("button", { name: "Pick for me" }).click();
+  await p.locator(".spot a[href^='/tv/']").first().waitFor();
+  await open("/mood-match?type=tv", "Find matches");
+  await p.getByText("Dark", { exact: true }).click();
+  await p.getByText("Find matches").click();
+  await p.locator(".spot a[href^='/tv/']").first().waitFor();
   await open("/movie/157336", "Movies like this");
   assert.equal(
     await p.getByRole("link", { name: "3D map", exact: true }).count(),

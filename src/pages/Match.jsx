@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { seriesIntent, seriesMoods } from "../lib/series";
+import { Link, useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Sun,
@@ -22,7 +23,17 @@ import { Trailer } from "./Home";
 import { Result, Grid, Poster, Save, Rating } from "../components/ui";
 import { useData, detail, catalog, image } from "../lib/api";
 import { useAccount } from "../lib/account";
-import { name, url, ids, genres, languages, date, moods } from "../lib/engine";
+import {
+  kind,
+  name,
+  url,
+  ids,
+  genres,
+  regions,
+  languages,
+  date,
+  moods,
+} from "../lib/engine";
 import { criteria, readMood, shortlist, deck } from "../lib/match";
 import "./match.css";
 
@@ -42,11 +53,15 @@ const presets = [
   ["Family night", { genre: "10751", avoidHorror: true }],
 ];
 function Spotlight({ m, filters, random, position, total, move }) {
-  const info = useData(["featureFilm", m.id], (l) => detail(l, "movie", m.id));
+  const info = useData(["featureFilm", kind(m), m.id], (l) =>
+    detail(l, kind(m), m.id),
+  );
   const film = info.data || m,
     reduced = useReducedMotion();
   const shared = ids(m)
-    .filter((x) => moods[filters.mood]?.includes(x))
+    .filter((x) =>
+      (filters.series ? seriesMoods : moods)[filters.mood]?.includes(x),
+    )
     .map((g) => genres[g]);
   return (
     <motion.article
@@ -75,10 +90,19 @@ function Spotlight({ m, filters, random, position, total, move }) {
           <Rating m={film} />
           {date(m).slice(0, 4)} ·{" "}
           {languages[m.original_language] || m.original_language?.toUpperCase()}{" "}
+          {film.number_of_seasons > 0 && (
+            <span>
+              {film.number_of_seasons} seasons · {film.number_of_episodes}{" "}
+              episodes
+            </span>
+          )}
+          {film.episode_run_time?.[0] > 0 && (
+            <span>{film.episode_run_time[0]} min / episode</span>
+          )}
           {film.runtime > 0 && (
             <span className="inline-flex gap-1 items-center">
               <Clock size={14} />
-              {film.runtime} min
+              {film.runtime} min{filters.series ? " / episode" : ""}
             </span>
           )}
         </div>
@@ -123,7 +147,7 @@ function Spotlight({ m, filters, random, position, total, move }) {
         </div>
         {position + 1 === total && (
           <p className="mt-3 text-sm">
-            End of this selection. Change your filters for more films.
+            End of this selection. Change your filters for more titles.
           </p>
         )}
       </div>
@@ -140,7 +164,8 @@ function Results({ items, filters, random, reset }) {
       <div className="panel" role="status">
         <h2>No matches in this selection</h2>
         <p className="my-3">
-          Try removing a filter or changing the mood. Watched films stay hidden.
+          Try removing a filter or changing the mood. Watched titles stay
+          hidden.
         </p>
         <button className="accent" onClick={reset}>
           Clear preferences
@@ -168,22 +193,67 @@ function Results({ items, filters, random, reset }) {
   );
 }
 export default function Match({ random }) {
+  const [sp, setSp] = useSearchParams(),
+    series = sp.get("type") === "tv";
+  return (
+    <>
+      <div className="switch mt-4" aria-label="Format">
+        {["Movies", "Web Series"].map((v, i) => (
+          <button
+            key={v}
+            aria-pressed={series === !!i}
+            onClick={() => setSp(i ? { type: "tv" } : {})}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
+      <MatchForm
+        key={sp.toString()}
+        query={sp}
+        random={random}
+        series={series}
+      />
+    </>
+  );
+}
+function MatchForm({ random, series, query }) {
+  const type = series ? "tv" : "movie";
+  const shortcuts = series
+    ? [
+        ["Hindi series", { lang: "hi" }],
+        ["Bengali series", { lang: "bn" }],
+        ["Short episodes", { max: "30" }],
+        ["Crime", { genre: "80" }],
+        ["Sci-fi & fantasy", { genre: "10765" }],
+      ]
+    : presets;
   const { prefs, rows } = useAccount();
-  const [f, set] = useState({}),
+  const initial = series
+    ? Object.fromEntries(
+        ["genre", "year", "lang", "min"]
+          .filter((k) => query.get(k))
+          .map((k) => [k, query.get(k)]),
+      )
+    : {};
+  const region = Object.hasOwn(regions, query.get("region"))
+    ? query.get("region")
+    : prefs.region || "IN";
+  const [f, set] = useState(initial),
     [text, write] = useState(""),
     [run, go] = useState(null),
     [error, warn] = useState("");
   const target = useRef(null),
     form = useRef(null);
-  const inferred = readMood(text);
+  const inferred = series ? seriesIntent(readMood(text)) : readMood(text);
   const filters = { ...inferred, ...f };
   const labels = criteria(filters);
   const q = useData(
     ["matchV2", run],
     async (live) => {
-      const first = await catalog(live, "movie", run);
+      const first = await catalog(live, type, run);
       if (first.total_pages > 1) {
-        const second = await catalog(live, "movie", run, 2).catch(() => null);
+        const second = await catalog(live, type, run, 2).catch(() => null);
         if (second) return [...first.results, ...second.results];
       }
       return first.results;
@@ -218,7 +288,7 @@ export default function Match({ random }) {
       target.current?.scrollIntoView({ block: "start" });
       return;
     }
-    go(filters);
+    go(series ? { ...filters, region } : filters);
   }
   useEffect(() => {
     if (run) {
@@ -229,10 +299,17 @@ export default function Match({ random }) {
   return (
     <div className="matchStudio">
       <form onSubmit={submit} ref={form}>
+        {series && (
+          <div className="eyebrow mb-3">Web Series · {regions[region]}</div>
+        )}
         <div className="studioLead">
           <div>
             <h2>
-              {random ? "One film for tonight" : "How do you want to feel?"}
+              {random
+                ? series
+                  ? "One series for tonight"
+                  : "One film for tonight"
+                : "How do you want to feel?"}
             </h2>
             <p>
               {random
@@ -248,7 +325,7 @@ export default function Match({ random }) {
         </div>
         {random ? (
           <div className="chips shortcuts">
-            {presets.map(([label, p]) => {
+            {shortcuts.map(([label, p]) => {
               const active = Object.entries(p).every(([k, v]) => f[k] === v);
               return (
                 <button
@@ -308,7 +385,11 @@ export default function Match({ random }) {
                   delete next.mood;
                   edit(next);
                 }}
-                placeholder="Try “mon kharap, Hindi comedy”"
+                placeholder={
+                  series
+                    ? "Try “Hindi crime series”"
+                    : "Try “mon kharap, Hindi comedy”"
+                }
                 maxLength={150}
               />
             </label>
@@ -321,6 +402,8 @@ export default function Match({ random }) {
           </summary>
           <div className="filters">
             <Filters
+              t={type}
+              series={series}
               tool
               f={f}
               change={(k, v) => {
@@ -365,7 +448,7 @@ export default function Match({ random }) {
             {random
               ? "No repeats in this selection"
               : "Ranked by mood, taste and ratings"}{" "}
-            · Watched films excluded
+            · Watched titles excluded
           </small>
         </div>
       </form>
