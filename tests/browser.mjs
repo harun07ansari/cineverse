@@ -41,6 +41,8 @@ try {
     openingTitle,
   );
   await p.getByLabel("Pause movie spotlight").click();
+  const tapTarget = await p.getByLabel("Feature Interstellar").boundingBox();
+  assert.ok(tapTarget.width >= 44 && tapTarget.height >= 44);
   await p.getByLabel("Feature Interstellar").click();
   await p.locator("h1").getByText("Interstellar").waitFor();
   await p.getByLabel("Navigation").click();
@@ -176,6 +178,13 @@ try {
     return r.fulfill({ json });
   });
   await open("/", "Trending now");
+  await p.getByRole("button", { name: "7 days", exact: true }).click();
+  assert.equal(
+    await p
+      .getByRole("button", { name: "7 days", exact: true })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
   await p.getByRole("button", { name: "Bengali", exact: true }).click();
   await p.locator(".cinema article").first().waitFor();
   assert.equal(

@@ -34,3 +34,17 @@ test("series premieres use only future first-air dates", () => {
   );
   assert.deepEqual(upcomingRows([tv], "tv", "2026-12-25"), []);
 });
+test("7-day calendar covers tomorrow through day 7 and advances at midnight", () => {
+  for (const type of ["movie", "tv"]) {
+    const field = type === "movie" ? "release_date" : "first_air_date";
+    const rows = ["2026-12-26", "2026-12-27", "2027-01-02", "2027-01-03"].map(
+      (d, i) => ({ id: i + 1, [field]: d }),
+    );
+    assert.deepEqual(
+      upcomingRows(rows, type, "2026-12-26", 7),
+      rows.slice(1, 3),
+    );
+    assert.deepEqual(upcomingRows(rows, type, "2026-12-27", 7), rows.slice(2));
+    assert.deepEqual(upcomingRows(rows, type, "2026-12-26", 30), rows.slice(1));
+  }
+});

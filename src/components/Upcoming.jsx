@@ -4,12 +4,12 @@ import { indiaDay, releaseWindow, upcomingRows } from "../lib/releases";
 import { Rail, Result } from "./ui";
 import { CalendarDays } from "lucide-react";
 
-function UpcomingRail({ type, today }) {
+function UpcomingRail({ type, today, days }) {
   const movie = type === "movie";
   const field = movie ? "primary_release_date" : "first_air_date";
-  const { from, until } = releaseWindow(today);
+  const { from, until } = releaseWindow(today, days);
   const q = useData(
-    ["premieres", type, today],
+    ["premieres", type, today, days],
     async () => {
       const request = (india) =>
         api("discover/" + type, {
@@ -33,7 +33,7 @@ function UpcomingRail({ type, today }) {
   return (
     <Result q={q}>
       {(rows) => {
-        const items = upcomingRows(rows, type, today);
+        const items = upcomingRows(rows, type, today, days);
         return items.length ? (
           <Rail icon={<CalendarDays />} title={title} items={items} premiere />
         ) : (
@@ -46,6 +46,7 @@ function UpcomingRail({ type, today }) {
   );
 }
 export default function Upcoming() {
+  const [days, selectDays] = useState(30);
   const [today, setDay] = useState(() => indiaDay());
   useEffect(() => {
     let timer;
@@ -67,9 +68,47 @@ export default function Upcoming() {
     };
   }, []);
   return (
-    <>
-      <UpcomingRail type="movie" today={today} />
-      <UpcomingRail type="tv" today={today} />
-    </>
+    <div id="release-calendar">
+      <div className="releasePicker">
+        <div>
+          <div className="eyebrow">Release calendar</div>
+          <p className="text-sm text-slate-300 mt-2" aria-live="polite">
+            {Object.values(releaseWindow(today, days))
+              .map((d) =>
+                new Date(d).toLocaleDateString("en-GB", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                  timeZone: "UTC",
+                }),
+              )
+              .join(" – ")}{" "}
+            · IST
+          </p>
+        </div>
+        <div
+          className="switch"
+          role="group"
+          aria-label="Upcoming release window"
+        >
+          {[7, 30, 180].map((n) => (
+            <button
+              key={n}
+              aria-pressed={n === days}
+              onClick={() => selectDays(n)}
+            >
+              {n} days
+            </button>
+          ))}
+        </div>
+      </div>
+      <UpcomingRail
+        key={"movie" + days}
+        type="movie"
+        today={today}
+        days={days}
+      />
+      <UpcomingRail key={"tv" + days} type="tv" today={today} days={days} />
+    </div>
   );
 }
